@@ -1,40 +1,25 @@
-# Day-2: LearnPath AI Study Assistant
+# Day 2 - Sweet Crumbs: Intent Classification and Chat History
 
-## Project Description
-LearnPath AI is an intelligent study assistant developed using Python and the Groq API. It helps students prepare study schedules, understand difficult topics, and manage their study time.
+## Goal
+Extend the Day-1 assistant with intent classification, order-detail extraction, a timing decorator and short-term conversation history.
 
-## Technologies Used
-- Python
-- Groq API
-- OpenAI Python SDK
-- IPyWidgets
-- Generative AI
-
-## Features
-- Classifies student requests.
-- Extracts student information.
-- Creates personalized study suggestions.
-- Maintains conversation history.
-- Measures execution time.
-- Provides an interactive chat interface.
-
-## Installation
-
-```bash
-pip install openai ipywidgets
+## Google Colab
+```python
+!pip install -q openai ipywidgets
 ```
+Add `GROQ_API_KEY` in Colab Secrets and enable notebook access. Upload `task.py` and run `%run /content/task.py`.
 
-## API Key Setup
-Add your `GROQ_API_KEY` in Google Colab Secrets.
+## Concepts
+- Classifying menu, hours, order, policy and other messages
+- Extracting order details as JSON without guessing missing values
+- Decorators and execution-time measurement
+- Bounded chat history
+- Optional ipywidgets chat interface
 
-## Execution
-1. Open the task.py file in Google Colab.
-2. Configure the API key.
-3. Run the code.
-4. Enter your study-related questions.
+## Expected result
+The program prints a classified intent, extracted order fields and sample conversation responses. If ipywidgets is available, it also displays a chat interface.
 
-## Expected Output
-The assistant identifies student requests and provides useful study guidance through an interactive chat interface.
+## File
+- `task.py`
 
-## Conclusion
-This project demonstrates how Generative AI can help students organize their learning activities and improve their study experience.
+History is temporary and clears when the runtime restarts. Per-customer checkpoint memory is introduced in Day 5.

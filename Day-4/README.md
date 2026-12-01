@@ -1,75 +1,32 @@
-::writing{variant="document" id="84262"}
-# Day-4: Sweet Crumbs AI Agent
+# Day 4 - Sweet Crumbs: Tools, Pydantic and Google Sheets
 
-## Project Description
+## Goal
+Add tools to calculate prices, check opening hours and save validated orders.
 
-This project develops an intelligent bakery ordering assistant using Generative AI, LangChain and Groq API.
+## Sample menu
+- Plum cake: Rs 500
+- Chocolate cake: Rs 650
+- Cupcake: Rs 80
 
-The AI agent helps customers check bakery prices, find opening hours, place orders and save order details automatically in Google Sheets.
+Sample hours: Monday-Saturday 9 AM-8 PM; Sunday 10 AM-6 PM.
 
-## Technologies Used
-
-- Python
-- LangChain
-- Groq API
-- Pydantic
-- Google Sheets
-- Gspread
-- Google Colab
-
-## Features
-
-- AI agent with multiple tools.
-- Function calling using LangChain.
-- Bakery price calculation.
-- Opening hours verification.
-- Structured output using Pydantic.
-- Customer order validation.
-- Automatic order storage in Google Sheets.
-- Conversation history and agent execution tracing.
-- Error handling for invalid orders.
-
-## Tools Implemented
-
-1. **get_price:** Calculates the total price of bakery items.
-2. **is_open:** Checks bakery opening hours.
-3. **log_order:** Validates and saves customer orders to Google Sheets.
-
-## Installation
-
-Install the required packages:
-
-```bash
-pip install -U langchain langchain-groq gspread pydantic
+## Google Colab
+```python
+!pip install -q langchain langchain-groq gspread pydantic google-auth
 ```
+Add `GROQ_API_KEY` in Colab Secrets. Upload `task.py` and run `%run /content/task.py`.
 
-## API Key Setup
+The script requests Google authentication and opens or creates `Sweet Crumbs Orders`. If Sheets access is unavailable, it saves orders to `sweet_crumbs_orders.csv`.
 
-1. Open Google Colab.
-2. Add your Groq API key in Colab Secrets.
-3. Enable access to the key.
-4. Authorize Google account access for Google Sheets.
+## Tools
+- `get_price`
+- `is_open`
+- `log_order`
 
-## Execution
+## Validation
+Pydantic checks the customer name, supported menu item, positive quantity and pickup date. The assistant must read the order details and total back and receive clear customer confirmation before saving.
 
-1. Open `task.py` in Google Colab.
-2. Install the required packages.
-3. Configure the Groq API key.
-4. Authorize Google Sheets.
-5. Run the Python code.
-6. Test the AI assistant with customer questions.
-7. Check the Google Sheet for saved orders.
+## File
+- `task.py`
 
-## Expected Output
-
-- AI-generated customer responses.
-- Bakery price calculations.
-- Opening hours information.
-- Structured customer order details.
-- Validated orders.
-- Automatically updated Google Sheets.
-
-## Conclusion
-
-
-
+All menu prices and hours are sample training values.

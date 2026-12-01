@@ -1,44 +1,26 @@
-# Day-3: LearnPath AI Conversation and Evaluation
+# Day 3 - Sweet Crumbs: LangChain Conversation and Evaluation
 
-## Project Description
-This project develops an AI-powered study assistant using LangChain and Groq API. It maintains conversation history, answers student questions, evaluates responses, and demonstrates an AI agent.
+## Goal
+Use LangChain prompt templates and output parsing, preserve conversation history, create CSV test cases and demonstrate a basic agent.
 
-## Technologies Used
-- Python
-- LangChain
-- LangChain-Groq
-- Groq API
-- CSV
-
-## Features
-- Maintains conversation history.
-- Generates personalized study plans.
-- Creates automated test cases.
-- Evaluates AI responses using keywords.
-- Displays evaluation results.
-- Demonstrates an AI agent using LangChain.
-
-## Installation
-
-```bash
-pip install -U langchain langchain-groq
+## Google Colab
+```python
+!pip install -q langchain langchain-groq
 ```
+Add `GROQ_API_KEY` in Colab Secrets and enable notebook access. Upload `task.py` and run `%run /content/task.py`.
 
-## API Key Setup
-Add your `GROQ_API_KEY` in Google Colab Secrets.
+## Concepts
+- ChatGroq
+- ChatPromptTemplate and MessagesPlaceholder
+- String output parser
+- Conversation history
+- CSV test dataset and keyword-match evaluation
+- Basic LangChain agent
 
-## Execution
-1. Open `task.py` in Google Colab.
-2. Install the required packages.
-3. Configure your Groq API key.
-4. Run the code.
-5. Check the conversation and evaluation results.
+## Expected result
+The script prints a short conversation, creates `sweet_crumbs_test.csv`, displays evaluation checks and runs an agent demonstration.
 
-## Expected Output
-- AI-generated study suggestions.
-- Conversation demonstration.
-- CSV evaluation results.
-- Agent-generated study timetable.
+## File
+- `task.py`
 
-## Conclusion
-This project demonstrates conversation memory, response evaluation, and AI agent development using LangChain and Groq API.
+The evaluation is a simple keyword check, not a full measure of response quality.

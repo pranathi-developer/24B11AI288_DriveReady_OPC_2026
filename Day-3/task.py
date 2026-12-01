@@ -1,217 +1,90 @@
-# Day-3: LearnPath AI Conversation and Evaluation
-
-# Install packages:
-# pip install -U langchain langchain-groq
-
+"""Day 3 - Sweet Crumbs: LangChain Conversation and Evaluation.
+Colab install cell: !pip install -q langchain langchain-groq
+"""
 import csv
 from pathlib import Path
-
-from google.colab import userdata
 from langchain_groq import ChatGroq
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
 from langchain_core.output_parsers import StrOutputParser
+from langchain_core.messages import HumanMessage, AIMessage
 from langchain.agents import create_agent
 
+def get_api_key():
+    import os
+    key = os.environ.get("GROQ_API_KEY")
+    if not key:
+        try:
+            from google.colab import userdata
+            key = userdata.get("GROQ_API_KEY")
+        except Exception:
+            key = None
+    if not key:
+        raise RuntimeError("Add GROQ_API_KEY in Colab Secrets and enable notebook access.")
+    return key
 
-# API Configuration
-api_key = userdata.get("GROQ_API_KEY")
-
-if not api_key:
-    raise ValueError("GROQ_API_KEY is missing. Add it in Colab Secrets.")
-
-llm = ChatGroq(
-    model="openai/gpt-oss-120b",
-    temperature=0.4,
-    api_key=api_key
-)
-
-print("LearnPath AI connected successfully!")
-
-
-# System Instructions
+llm = ChatGroq(model="openai/gpt-oss-20b", temperature=0.3, api_key=get_api_key())
 SYSTEM = """
-ROLE:
-You are LearnPath AI, a friendly study assistant.
-
-YOU CAN HELP WITH:
-- Creating daily and weekly study plans.
-- Explaining difficult academic topics.
-- Preparing students for examinations.
-- Managing study time.
-- Suggesting revision strategies.
-- Improving learning progress.
-
-RULES:
-- Give simple explanations.
-- Create realistic study schedules.
-- Focus on difficult subjects.
-- Encourage regular revision.
-- Ask questions when information is missing.
-
-FORMAT:
-Be friendly, supportive and concise.
-Reply in English or Telugu according to the student's language.
+You are Sweet Crumbs Home Bakery's assistant.
+Sample menu: plum cake Rs 500, chocolate cake Rs 650, cupcake Rs 80.
+Hours: Monday-Saturday 9 AM-8 PM; Sunday 10 AM-6 PM.
+Regular orders need 24 hours' notice; photo cakes need 48 hours.
+Plum cake contains nuts and dried fruit. Cupcakes and chocolate cake are nut-free.
+Do not invent stock, discounts or policies. Do not claim to save orders.
+Reply in the customer's language.
 """
-
-
-# Create Prompt Template
 prompt = ChatPromptTemplate.from_messages([
-    ("system", SYSTEM),
-    MessagesPlaceholder("history"),
-    ("human", "{question}")
+    ("system", SYSTEM), MessagesPlaceholder("history"), ("human", "{question}")
 ])
-
 chain = prompt | llm | StrOutputParser()
-
-print("LearnPath AI chain created successfully!")
-
-
-# Conversation History
 history = []
 
-
 def ask(question):
-
-    answer = chain.invoke({
-        "history": history,
-        "question": question
-    })
-
-    history.extend([
-        ("human", question),
-        ("ai", answer)
-    ])
-
+    if not question or not question.strip():
+        return "Please enter a question."
+    answer = chain.invoke({"history": history, "question": question.strip()})
+    history.extend([HumanMessage(content=question), AIMessage(content=answer)])
+    del history[:-10]
     return answer
 
-
-# Conversation Demo
-def demo_chat():
-
-    print("\n--- LearnPath AI Conversation Demo ---")
-
-    question1 = "I am preparing for Python and DBMS."
-
-    print("\nStudent:", question1)
-    print("AI:", ask(question1))
-
-    question2 = "Which subjects am I preparing for?"
-
-    print("\nStudent:", question2)
-    print("AI:", ask(question2))
-
-
-demo_chat()
-
-
-# Create Evaluation Dataset
-test_data = [
-    ["question", "expected_keyword"],
-    ["Create a Python study plan", "Python"],
-    ["How can I manage my study time?", "time"],
-    ["Why is revision important?", "revision"],
-    ["How can I improve coding skills?", "practice"]
+TEST_CASES = [
+    ("What is the price of a chocolate cake?", "650"),
+    ("When are you open on Sunday?", "10 AM"),
+    ("How much notice do photo cakes need?", "48 hours"),
+    ("Which item contains nuts?", "plum cake"),
 ]
 
+def create_test_file(path="sweet_crumbs_test.csv"):
+    with open(path, "w", newline="", encoding="utf-8") as file:
+        writer = csv.writer(file)
+        writer.writerow(["question", "expected_keyword"])
+        writer.writerows(TEST_CASES)
 
-with open(
-    "learnpath_test.csv",
-    "w",
-    newline="",
-    encoding="utf-8"
-) as file:
-
-    writer = csv.writer(file)
-    writer.writerows(test_data)
-
-print("\nTest cases created successfully!")
-
-
-# Evaluation Function
-def run_tests(path="learnpath_test.csv"):
-
-    csv_path = Path(path)
-
-    if not csv_path.exists():
-
-        print("Test file not found!")
-        return
-
-    with csv_path.open(
-        "r",
-        encoding="utf-8",
-        newline=""
-    ) as file:
-
+def run_evaluation(path="sweet_crumbs_test.csv"):
+    if not Path(path).exists():
+        create_test_file(path)
+    with open(path, newline="", encoding="utf-8") as file:
         rows = list(csv.DictReader(file))
-
-    if not rows:
-
-        print("No test cases found!")
-        return
-
     passed = 0
-
-    print("\n--- Evaluation Results ---")
-
     for row in rows:
+        answer = chain.invoke({"history": [], "question": row["question"]})
+        ok = row["expected_keyword"].lower() in answer.lower()
+        passed += int(ok)
+        print(("PASS" if ok else "CHECK"), row["question"], "->", answer[:120])
+    rate = (passed / len(rows) * 100) if rows else 0
+    print(f"Keyword checks matched: {passed}/{len(rows)} ({rate:.0f}%)")
+    return rate
 
-        question = row["question"]
-        expected = row["expected_keyword"]
-
-        answer = chain.invoke({
-            "history": [],
-            "question": question
-        })
-
-        success = expected.lower() in answer.lower()
-
-        if success:
-            passed += 1
-
-        print(
-            ("PASS" if success else "FAIL"),
-            "|",
-            question,
-            "->",
-            answer[:100].replace("\n", " ")
-        )
-
-    percentage = (passed / len(rows)) * 100
-
-    print(
-        f"\n{passed}/{len(rows)} tests passed "
-        f"({percentage:.0f}%)."
-    )
-
-
-run_tests()
-
-
-# Agent Demonstration
 def agent_demo():
-
-    print("\n--- LearnPath AI Agent Demo ---")
-
-    agent = create_agent(
-        model=llm,
-        tools=[],
-        system_prompt=SYSTEM
-    )
-
-    result = agent.invoke({
-        "messages": [
-            {
-                "role": "user",
-                "content": (
-                    "Create a simple 2-hour daily study plan "
-                    "for Python and DBMS."
-                )
-            }
-        ]
-    })
-
+    basic_agent = create_agent(model=llm, tools=[], system_prompt=SYSTEM)
+    result = basic_agent.invoke({"messages": [{
+        "role": "user", "content": "What is the price of 2 cupcakes?"
+    }]})
     print(result["messages"][-1].content)
 
-
-agent_demo()
+if __name__ == "__main__":
+    print("Assistant:", ask("I need two chocolate cakes. What is the price?"))
+    print("Assistant:", ask("Are you open on Sunday?"))
+    create_test_file()
+    run_evaluation()
+    print("--- Basic LangChain agent demo ---")
+    agent_demo()

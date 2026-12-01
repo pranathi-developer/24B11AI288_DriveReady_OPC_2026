@@ -1,228 +1,134 @@
-# Day-2: LearnPath AI Study Assistant
-
-# Install packages:
-# pip install openai ipywidgets
-
-from openai import OpenAI
-from google.colab import userdata
+"""Day 2 - Sweet Crumbs: Intent Classification and Chat History.
+Colab install cell: !pip install -q openai ipywidgets
+"""
 import json
 import time
 from functools import wraps
+from openai import OpenAI
 
-# API Configuration
-api_key = userdata.get("GROQ_API_KEY")
+def get_api_key():
+    import os
+    key = os.environ.get("GROQ_API_KEY")
+    if not key:
+        try:
+            from google.colab import userdata
+            key = userdata.get("GROQ_API_KEY")
+        except Exception:
+            key = None
+    if not key:
+        raise RuntimeError("Add GROQ_API_KEY in Colab Secrets and enable notebook access.")
+    return key
 
-if not api_key:
-    raise ValueError("Please add GROQ_API_KEY in Colab Secrets.")
+client = OpenAI(api_key=get_api_key(), base_url="https://api.groq.com/openai/v1")
+MODEL = "openai/gpt-oss-20b"
+MENU = {"plum cake": 500, "chocolate cake": 650, "cupcake": 80}
+VALID_INTENTS = {"menu", "hours", "order", "policy", "other"}
 
-client = OpenAI(
-    api_key=api_key,
-    base_url="https://api.groq.com/openai/v1"
-)
-
-MODEL_NAME = "openai/gpt-oss-120b"
-
-print("LearnPath AI connected successfully!")
-
-
-# Student Information
-STUDENT_PROFILE = {
-    "name": "Anu",
-    "subjects": ["Python", "DBMS", "DSA"],
-    "study_hours": 2,
-    "weak_topics": ["Recursion", "SQL Joins"],
-    "goal": "Prepare for semester examinations"
-}
-
-
-# System Prompt
 SYSTEM_PROMPT = f"""
-You are LearnPath AI, a helpful study assistant.
-
-Student Profile:
-{json.dumps(STUDENT_PROFILE, indent=2)}
-
-Your responsibilities:
-- Create study timetables.
-- Explain difficult concepts.
-- Suggest revision methods.
-- Help students manage study time.
-- Provide coding practice suggestions.
-
-Give simple and beginner-friendly answers.
+You are Sweet Crumbs Home Bakery's friendly assistant.
+Sample menu: {json.dumps(MENU)} (prices in rupees).
+Opening hours: Monday-Saturday 9 AM-8 PM; Sunday 10 AM-6 PM.
+Regular orders need 24 hours' notice; photo cakes/custom designs need 48 hours.
+Do not invent facts or claim an order is saved. Reply in the customer's language.
 """
 
-
-# Function to classify user intent
-def classify_intent(user_input):
-
-    prompt = f"""
-    Classify the student's request into one category:
-    study_plan, concept_help, revision,
-    time_management, progress_tracking.
-
-    Student request: {user_input}
-
-    Return only the category.
-    """
-
-    response = client.chat.completions.create(
-        model=MODEL_NAME,
-        messages=[
-            {"role": "user", "content": prompt}
-        ],
-        temperature=0
+def classify_intent(message):
+    prompt = (
+        "Classify this bakery message as exactly one of menu, hours, order, policy, other. "
+        "Return only the category. Message: " + message
     )
-
-    return response.choices[0].message.content.strip()
-
-
-# Extract student information
-def extract_student_info(user_input):
-
-    prompt = f"""
-    Extract student information from this message.
-
-    Return valid JSON with these keys:
-    student_name, subjects, exam_date,
-    study_hours, weak_topics, priority.
-
-    Use null or empty lists for missing details.
-
-    Message: {user_input}
-    """
-
-    response = client.chat.completions.create(
-        model=MODEL_NAME,
-        messages=[
-            {"role": "user", "content": prompt}
-        ],
-        temperature=0
+    result = client.chat.completions.create(
+        model=MODEL, messages=[{"role": "user", "content": prompt}], temperature=0
     )
+    value = (result.choices[0].message.content or "other").strip().lower()
+    for intent in VALID_INTENTS:
+        if intent in value:
+            return intent
+    return "other"
 
-    return response.choices[0].message.content
+def extract_order_details(message):
+    prompt = (
+        "Extract order details and return JSON with keys customer_name, item, quantity, "
+        "pickup_date, eggless. Use null for missing information. Do not guess."
+    )
+    result = client.chat.completions.create(
+        model=MODEL,
+        messages=[{"role": "system", "content": prompt}, {"role": "user", "content": message}],
+        temperature=0,
+        response_format={"type": "json_object"},
+    )
+    try:
+        data = json.loads(result.choices[0].message.content or "{}")
+        return {k: data.get(k) for k in
+                ["customer_name", "item", "quantity", "pickup_date", "eggless"]}
+    except (json.JSONDecodeError, TypeError):
+        return {"error": "Could not parse structured order details."}
 
-
-# Execution time decorator
-def measure_time(func):
-
-    @wraps(func)
+def measure_time(function):
+    @wraps(function)
     def wrapper(*args, **kwargs):
-
-        start = time.time()
-
-        print(f"Executing {func.__name__}...")
-
-        result = func(*args, **kwargs)
-
-        end = time.time()
-
-        print(f"Completed in {end-start:.2f} seconds")
-
-        return result
-
+        start = time.perf_counter()
+        try:
+            return function(*args, **kwargs)
+        finally:
+            print(f"{function.__name__} took {time.perf_counter()-start:.2f} seconds")
     return wrapper
 
-
-# LearnPath AI Agent
-class LearnPathAgent:
-
-    def __init__(self):
-
+class SweetCrumbsAgent:
+    def __init__(self, max_turns=5):
+        self.max_turns = max_turns
         self.history = []
-        self.max_turns = 10
+
+    def reset(self):
+        self.history.clear()
 
     @measure_time
-    def chat(self, user_input):
-
-        intent = classify_intent(user_input)
-
-        messages = [
-            {"role": "system", "content": SYSTEM_PROMPT}
-        ]
-
+    def chat(self, message):
+        if not message or not message.strip():
+            return "Please enter a message."
+        intent = classify_intent(message)
+        messages = [{"role": "system", "content": SYSTEM_PROMPT}]
         messages.extend(self.history)
-
-        messages.append({
-            "role": "user",
-            "content": f"Intent: {intent}\nQuestion: {user_input}"
-        })
-
-        response = client.chat.completions.create(
-            model=MODEL_NAME,
-            messages=messages,
-            temperature=0.5
+        messages.append({"role": "user", "content": f"Intent: {intent}\nMessage: {message}"})
+        result = client.chat.completions.create(
+            model=MODEL, messages=messages, temperature=0.3
         )
-
-        answer = response.choices[0].message.content
-
+        answer = result.choices[0].message.content or "Sorry, please try again."
         self.history.extend([
-            {"role": "user", "content": user_input},
-            {"role": "assistant", "content": answer}
+            {"role": "user", "content": message},
+            {"role": "assistant", "content": answer},
         ])
-
-        self.history = self.history[-self.max_turns:]
-
+        self.history = self.history[-(self.max_turns * 2):]
         return answer
 
+agent = SweetCrumbsAgent()
 
-# Create agent
-agent = LearnPathAgent()
-
-print("LearnPath AI Agent created successfully!")
-
-
-# Test conversation
-answer1 = agent.chat(
-    "I am preparing for Python and DBMS examinations."
-)
-
-print("\nLearnPath AI:")
-print(answer1)
-
-answer2 = agent.chat(
-    "Which subjects am I preparing for?"
-)
-
-print("\nLearnPath AI:")
-print(answer2)
-
-
-# Interactive Chat Interface
-import ipywidgets as widgets
-from IPython.display import display
-
-chat_input = widgets.Text(
-    placeholder="Ask your study question...",
-    description="You:"
-)
-
-send_button = widgets.Button(
-    description="Send",
-    button_style="success"
-)
-
-chat_output = widgets.Output()
-
-
-def send_message(button):
-
-    question = chat_input.value.strip()
-
-    if question:
-
-        with chat_output:
-
-            print("You:", question)
-
-            response = agent.chat(question)
-
-            print("\nLearnPath AI:", response)
-            print("-" * 40)
-
-        chat_input.value = ""
-
-
-send_button.on_click(send_message)
-
-display(chat_input, send_button, chat_output)
+if __name__ == "__main__":
+    print("Intent:", classify_intent("What is the price of chocolate cake?"))
+    print("Order details:", extract_order_details(
+        "I am Ravi. I need 2 eggless chocolate cakes for 24 December."
+    ))
+    print("Assistant:", agent.chat("Do you have eggless cakes?"))
+    print("Assistant:", agent.chat("What is the price of two chocolate cakes?"))
+    try:
+        import ipywidgets as widgets
+        from IPython.display import display
+        entry = widgets.Text(description="You:", placeholder="Ask Sweet Crumbs...")
+        send = widgets.Button(description="Send", button_style="success")
+        reset = widgets.Button(description="Reset")
+        output = widgets.Output()
+        def send_message(_):
+            msg = entry.value.strip()
+            if msg:
+                entry.value = ""
+                with output:
+                    print("You:", msg)
+                    print("Sweet Crumbs:", agent.chat(msg))
+        def reset_chat(_):
+            agent.reset()
+            output.clear_output()
+        send.on_click(send_message)
+        reset.on_click(reset_chat)
+        display(entry, send, reset, output)
+    except ImportError:
+        print("Optional chat widget unavailable; use agent.chat('your message').")

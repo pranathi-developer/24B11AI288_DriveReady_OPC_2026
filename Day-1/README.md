@@ -1,40 +1,23 @@
-:::writing{variant="document" id="63821"}
-# Day-1: Customer Support AI Assistant
+# Day 1 - Sweet Crumbs Home Bakery AI Assistant
 
-## Project Description
-This project develops an AI-powered customer support assistant for Sunrise Bake House using Groq API.
+## Goal
+Build a basic Groq-powered customer-support assistant for Sweet Crumbs Home Bakery.
 
-The assistant answers customer questions about bakery services, cake orders, and available options.
+## Google Colab
+1. Run: `!pip install -q openai`
+2. In Colab **Secrets**, add `GROQ_API_KEY` and enable notebook access.
+3. Upload `task1.py`.
+4. Run: `%run /content/task1.py`
 
-## Technologies Used
-- Python
-- Groq API
-- Large Language Model (LLM)
+## Concepts
+- System prompts and roles
+- Calling an LLM from Python
+- Customer messages and generated responses
 
-## Features
-- Answers customer queries.
-- Provides bakery service information.
-- Gives cake ordering guidance.
-- Generates simple and friendly responses.
+## Expected result
+The program asks three sample bakery questions and prints the assistant's responses.
 
-## Installation
+## File
+- `task1.py`
 
-Install the required packages:
-
-```bash
-pip install groq
-```
-
-## API Key Setup
-
-Add your `GROQ_API_KEY` in Google Colab Secrets.
-
-## Execution
-
-Run the `task.py` file in Google Colab after configuring your API key.
-
-## Expected Output
-
-The assistant responds to customer questions and provides helpful bakery information.
-
-## Conclusion
+Day 1 is an introductory assistant. Verified menu data, tools, order saving, FAQ retrieval and workflow routing are added in later days.
