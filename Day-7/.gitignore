@@ -1,7 +1,0 @@
-__pycache__/
-*.py[cod]
-.venv/
-venv/
-.env
-sweet_crumbs_orders_day7.csv
-.ipynb_checkpoints/
